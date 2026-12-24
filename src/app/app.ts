@@ -55,6 +55,7 @@ export class App {
   }
 
   protected add(details: ContactDetails): void {
+    if (!this.adding()) return; // A double click can submit again before the form leaves the page.
     const contact = this.store.add(details);
     this.adding.set(false);
     this.query.set(''); // Otherwise a search could hide the contact that was just added.

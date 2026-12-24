@@ -52,6 +52,18 @@ describe('App', () => {
     expect(saved()[1]).toMatchObject({ name: 'Bo', phone: '', email: 'bo@example.com' });
   });
 
+  it('adds one contact when Save is double-clicked', async () => {
+    await click('#add-contact');
+    await type('#contact-name', 'Bo');
+    await type('#contact-phone', '555-0111');
+    const save = page.querySelector<HTMLElement>('button[type=submit]')!;
+    save.click();
+    await Promise.resolve(); // The first submission finishes before the form leaves the page.
+    save.click();
+    await fixture.whenStable();
+    expect(names()).toEqual(['Ana', 'Bo']);
+  });
+
   it('explains what is wrong and does not save an invalid contact', async () => {
     await click('#add-contact');
     await type('#contact-name', '   ');

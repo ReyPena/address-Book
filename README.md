@@ -19,7 +19,7 @@ npm start
 
 Then open http://localhost:4200.
 
-- `npm test` runs the tests.
+- `npm test` runs the tests and `npm run lint` runs ESLint.
 - `npm run build` writes static files to `dist`. They use relative paths, so they work from any folder on a web server.
 
 ## Built with

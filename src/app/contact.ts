@@ -46,10 +46,20 @@ export function matches(contact: Contact, query: string): boolean {
   return isPhoneSearch && digits !== '' && contact.phone.replace(/\D/g, '').includes(digits);
 }
 
+/** People who share a name are ordered by id, so they do not swap places when one is edited. */
+function byName(a: Contact, b: Contact): number {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}
+
+/** A phone link may hold only digits and "+", not the spaces and brackets people type. */
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}
+
 /** Sorts contacts by name and splits them by first letter, with "#" last. */
 export function groupByLetter(contacts: Contact[]): ContactGroup[] {
   const groups = new Map<string, Contact[]>();
-  for (const contact of [...contacts].sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const contact of [...contacts].sort(byName)) {
     const letter = letterFor(contact.name);
     groups.set(letter, [...(groups.get(letter) ?? []), contact]);
   }

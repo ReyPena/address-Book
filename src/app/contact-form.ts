@@ -1,7 +1,8 @@
 import { afterNextRender, Component, input, linkedSignal, output } from '@angular/core';
-import { email, form, FormField, FormRoot, validate } from '@angular/forms/signals';
+import { email, form, FormField, FormRoot, maxLength, pattern, validate } from '@angular/forms/signals';
 import { ContactDetails } from './contact';
 
+const EMAIL_MESSAGE = 'Enter an email like name@example.com.';
 const EMPTY: ContactDetails = { name: '', phone: '', email: '' };
 
 /** The form for both adding a contact and editing one. */
@@ -28,6 +29,7 @@ export class ContactForm {
       validate(path.name, ({ value }) =>
         value().trim() ? null : { kind: 'required', message: 'Enter a name.' },
       );
+      maxLength(path.name, 100, { message: 'Use 100 characters or fewer.' });
       validate(path.phone, ({ value, valueOf }) => {
         const phone = value().trim();
         if (!phone) {
@@ -36,11 +38,12 @@ export class ContactForm {
             : { kind: 'required', message: 'Enter a phone number or an email.' };
         }
         const digits = phone.replace(/\D/g, '').length;
-        return /^[\d\s()+.-]+$/.test(phone) && digits >= 7 && digits <= 15
+        return /^[\d\s()+.-]+$/.test(phone) && digits >= 3 && digits <= 15
           ? null
-          : { kind: 'phone', message: 'Use 7 to 15 digits. Spaces and + ( ) - . are fine.' };
+          : { kind: 'phone', message: 'Use 3 to 15 digits. Spaces and + ( ) - . are fine.' };
       });
-      email(path.email, { message: 'Enter an email like name@example.com.' });
+      email(path.email, { message: EMAIL_MESSAGE });
+      pattern(path.email, /\.[^@.]+$/, { message: EMAIL_MESSAGE }); // email() allows a domain with no dot.
     },
     {
       submission: {
@@ -61,5 +64,10 @@ export class ContactForm {
 
   constructor() {
     afterNextRender(() => this.form.name().focusBoundControl());
+  }
+
+  /** Escape also closes the suggestions of a Japanese or Chinese keyboard, which must not discard the form. */
+  protected cancelUnlessComposing(event: Event): void {
+    if (!(event as KeyboardEvent).isComposing) this.cancelled.emit();
   }
 }

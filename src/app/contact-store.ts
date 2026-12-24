@@ -1,37 +1,52 @@
-import { Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Contact, ContactDetails, SAMPLE_CONTACTS } from './contact';
 
 export const STORAGE_KEY = 'address-book.contacts';
 
-/** Holds the contacts and saves every change to local storage. */
+/** Holds the contacts, saves every change to local storage and follows changes made in other tabs. */
 @Injectable({ providedIn: 'root' })
 export class ContactStore {
-  private readonly saved = signal<Contact[]>(load());
+  private readonly current = signal(load(SAMPLE_CONTACTS));
 
-  readonly contacts = this.saved.asReadonly();
+  readonly contacts = this.current.asReadonly();
   /** True when the browser refused the last save, for example because storage is full or blocked. */
   readonly saveFailed = signal(false);
 
+  constructor() {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) this.current.set(this.latest());
+    };
+    window.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
+  }
+
   add(details: ContactDetails): Contact {
     const contact = { ...details, id: crypto.randomUUID() };
-    this.set([...this.saved(), contact]);
+    this.save(contact);
     return contact;
   }
 
-  update(id: string, details: ContactDetails): void {
-    this.set(this.saved().map((contact) => (contact.id === id ? { ...details, id } : contact)));
+  /** Replaces the contact with the same id, or adds it if there is none. */
+  save(contact: Contact): void {
+    const contacts = this.latest();
+    const exists = contacts.some(({ id }) => id === contact.id);
+    this.set(exists ? contacts.map((other) => (other.id === contact.id ? contact : other)) : [...contacts, contact]);
   }
 
   remove(id: string): void {
-    this.set(this.saved().filter((contact) => contact.id !== id));
+    this.set(this.latest().filter((contact) => contact.id !== id));
   }
 
-  restore(contact: Contact): void {
-    this.set([...this.saved(), contact]);
+  /**
+   * The saved contacts, read again so that a change here never undoes one made in another tab.
+   * After a failed save, the contacts on the page are the only complete copy.
+   */
+  private latest(): Contact[] {
+    return this.saveFailed() ? this.current() : load(this.current());
   }
 
   private set(contacts: Contact[]): void {
-    this.saved.set(contacts);
+    this.current.set(contacts);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts));
       this.saveFailed.set(false);
@@ -41,16 +56,26 @@ export class ContactStore {
   }
 }
 
-function load(): Contact[] {
+/** Reads the saved contacts, or returns the fallback if there are none or they cannot be read. */
+function load(fallback: Contact[]): Contact[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    return Array.isArray(value) ? value.filter(isContact) : SAMPLE_CONTACTS;
+    if (!Array.isArray(value)) return fallback;
+    const contacts = value.map(toContact).filter((contact) => contact !== null);
+    return [...new Map(contacts.map((contact) => [contact.id, contact])).values()]; // One contact per id.
   } catch {
-    return SAMPLE_CONTACTS;
+    return fallback;
   }
 }
 
-function isContact(value: unknown): value is Contact {
-  const contact = value as Partial<Contact> | null;
-  return [contact?.id, contact?.name, contact?.phone, contact?.email].every((field) => typeof field === 'string');
+/** Checks one saved entry. An id and a name are needed; other missing details become empty. */
+function toContact(value: unknown): Contact | null {
+  const { id, name, phone, email } = (value ?? {}) as Partial<Record<keyof Contact, unknown>>;
+  if (typeof id !== 'string' || typeof name !== 'string') return null;
+  return {
+    id,
+    name,
+    phone: typeof phone === 'string' ? phone : '',
+    email: typeof email === 'string' ? email : '',
+  };
 }

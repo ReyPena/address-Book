@@ -2,13 +2,14 @@
   <h1>Address book</h1>
   <div class="tools">
     <input
+      #search
       id="search"
       type="search"
       aria-label="Search contacts"
       placeholder="Search contacts"
       autocomplete="off"
       [value]="query()"
-      (input)="query.set($any($event.target).value)"
+      (input)="query.set(search.value)"
     />
     <button id="add-contact" type="button" (click)="startAdding()">Add contact</button>
   </div>
@@ -34,7 +35,7 @@
         <ul>
           @for (contact of group.contacts; track contact.id) {
             <li>
-              @if (editingId() === contact.id) {
+              @if (editing()?.id === contact.id) {
                 <app-contact-form
                   [heading]="'Edit ' + contact.name"
                   [contact]="contact"
@@ -46,7 +47,7 @@
                   <h3>{{ contact.name }}</h3>
                   <div class="details">
                     @if (contact.phone) {
-                      <a [href]="'tel:' + contact.phone">{{ contact.phone }}</a>
+                      <a [href]="telHref(contact.phone)">{{ contact.phone }}</a>
                     }
                     @if (contact.email) {
                       <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>

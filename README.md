@@ -2,6 +2,8 @@
 
 A small address book that runs in the browser. You can add, edit, delete and search contacts, and jump to a letter with the index tabs. Contacts are saved in the browser's local storage, so they stay on your device.
 
+**[Try it here](https://reypena.github.io/address-Book/)**
+
 ![The address book, showing contacts grouped by letter with index tabs down the right side](docs/screenshot.png)
 
 I first wrote it in 2016 with AngularJS 1.4 and rewrote it in current Angular in 2026. The contacts it starts with are made up.

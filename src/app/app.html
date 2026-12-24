@@ -1,0 +1,105 @@
+<header>
+  <h1>Address book</h1>
+  <div class="tools">
+    <input
+      id="search"
+      type="search"
+      aria-label="Search contacts"
+      placeholder="Search contacts"
+      autocomplete="off"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+    <button id="add-contact" type="button" (click)="startAdding()">Add contact</button>
+  </div>
+</header>
+
+<div class="book">
+  <main>
+    <p class="count" role="status">{{ count() }}</p>
+
+    @if (store.saveFailed()) {
+      <p class="warning" role="alert">
+        This browser could not save your changes. They will be lost when you close the page.
+      </p>
+    }
+
+    @if (adding()) {
+      <app-contact-form heading="Add a contact" (saved)="add($event)" (cancelled)="closeAdding()" />
+    }
+
+    @for (group of groups(); track group.letter) {
+      <section>
+        <h2 tabindex="-1" [attr.data-letter]="group.letter">{{ group.letter }}</h2>
+        <ul>
+          @for (contact of group.contacts; track contact.id) {
+            <li>
+              @if (editingId() === contact.id) {
+                <app-contact-form
+                  [heading]="'Edit ' + contact.name"
+                  [contact]="contact"
+                  (saved)="update(contact.id, $event)"
+                  (cancelled)="closeEditor(contact.id)"
+                />
+              } @else {
+                <div class="entry">
+                  <h3>{{ contact.name }}</h3>
+                  <div class="details">
+                    @if (contact.phone) {
+                      <a [href]="'tel:' + contact.phone">{{ contact.phone }}</a>
+                    }
+                    @if (contact.email) {
+                      <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+                    }
+                  </div>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="quiet"
+                      [id]="'edit-' + contact.id"
+                      [attr.aria-label]="'Edit ' + contact.name"
+                      (click)="startEditing(contact)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="quiet danger"
+                      [attr.aria-label]="'Delete ' + contact.name"
+                      (click)="remove(contact)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (query().trim()) {
+        <p class="empty">No contact matches “{{ query().trim() }}”. Try part of a name, number or email.</p>
+      } @else if (!adding()) {
+        <p class="empty">Your address book is empty. Add a contact to start it.</p>
+      }
+    }
+  </main>
+
+  <nav aria-label="Jump to letter">
+    @for (tab of tabs(); track tab.letter) {
+      @if (tab.used) {
+        <button type="button" (click)="jumpTo(tab.letter)">{{ tab.letter }}</button>
+      } @else {
+        <span aria-hidden="true">{{ tab.letter }}</span>
+      }
+    }
+  </nav>
+</div>
+
+<div class="notice" [class.shown]="message()">
+  <p role="status">{{ message() }}</p>
+  @if (deleted(); as contact) {
+    <button id="undo" type="button" (click)="undo(contact)">Undo</button>
+  }
+</div>

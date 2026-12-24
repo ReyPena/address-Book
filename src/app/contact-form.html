@@ -1,0 +1,27 @@
+<form [formRoot]="form" (keydown.escape)="cancelled.emit()" aria-labelledby="form-heading">
+  <h2 id="form-heading">{{ heading() }}</h2>
+
+  @for (item of fields; track item.key) {
+    @let state = item.field();
+    @let showError = state.touched() && state.invalid();
+    <div class="field">
+      <label [for]="'contact-' + item.key">{{ item.label }}</label>
+      <input
+        [id]="'contact-' + item.key"
+        [type]="item.type"
+        autocomplete="off"
+        [formField]="item.field"
+        [attr.aria-invalid]="showError"
+        [attr.aria-describedby]="showError ? 'error-' + item.key : null"
+      />
+      @if (showError) {
+        <p class="error" [id]="'error-' + item.key">{{ state.errors()[0].message }}</p>
+      }
+    </div>
+  }
+
+  <div class="actions">
+    <button type="submit" class="primary">Save contact</button>
+    <button type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

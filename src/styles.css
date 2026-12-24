@@ -1,0 +1,55 @@
+@import '@fontsource/alegreya-sans/latin-400.css';
+@import '@fontsource/alegreya-sans/latin-700.css';
+@import '@fontsource/alegreya-sans/latin-ext-400.css';
+@import '@fontsource/alegreya-sans/latin-ext-700.css';
+
+:root {
+  --cover: #1d4a3c;
+  --cover-dim: #8fb8a0;
+  --page: #ffffff;
+  --tab: #dcebdf;
+  --rule: #c5d6ca;
+  --ink: #16261f;
+  --danger: #a3223a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cover);
+  color: var(--ink);
+  font: 1.125rem/1.45 'Alegreya Sans', 'Gill Sans', sans-serif;
+}
+
+input,
+button {
+  min-height: 2.75rem;
+  border: 1px solid var(--cover);
+  border-radius: 0.375rem;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+input {
+  padding: 0 0.75rem;
+}
+
+button {
+  padding: 0 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--cover);
+  color: var(--page);
+}
+
+:focus-visible {
+  outline: 3px solid #2f7fd6;
+  outline-offset: 2px;
+}

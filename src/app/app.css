@@ -202,8 +202,10 @@ h3,
   transform: translateX(-50%);
 }
 
+/* Transparent rather than hidden, because screen readers can miss a message in a hidden status. */
 .notice:not(.shown) {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .notice p {

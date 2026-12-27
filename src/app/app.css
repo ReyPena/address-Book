@@ -263,9 +263,14 @@ h3,
 }
 
 @media (pointer: coarse) {
+  /* Room for both touch areas when the email wraps below the phone number. */
+  .details {
+    row-gap: 0.625rem;
+  }
+
   .details a::before {
     position: absolute;
-    inset: -0.625rem -0.25rem;
+    inset: -0.3125rem -0.25rem;
     content: '';
   }
 }

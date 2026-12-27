@@ -105,6 +105,19 @@ describe('App', () => {
     expect(page.textContent).toContain('No contact matches');
   });
 
+  it('offers index tabs only for letters with people and opens the book at the chosen one', async () => {
+    await saveInAnotherTab([...saved(), { id: 'bo', name: 'Bo', phone: '555-0111', email: '' }]);
+    const tabs = [...page.querySelectorAll<HTMLElement>('nav button')];
+    expect(tabs.map((tab) => tab.textContent!.trim())).toEqual(['A', 'B']);
+
+    Element.prototype.scrollIntoView ??= () => undefined; // jsdom does not have it.
+    for (const letter of ['A', 'B']) {
+      await click(`[data-tab="${letter}"]`);
+      expect(page.querySelector('[aria-current]')!.textContent!.trim()).toBe(letter);
+      expect(document.activeElement!.textContent).toBe(letter);
+    }
+  });
+
   it('shows contacts saved in another tab', async () => {
     await saveInAnotherTab([...saved(), { id: 'bo', name: 'Bo', phone: '555-0111', email: '' }]);
     expect(names()).toEqual(['Ana', 'Bo']);

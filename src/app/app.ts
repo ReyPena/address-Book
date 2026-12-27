@@ -1,15 +1,18 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, afterRenderEffect, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { Contact, ContactDetails, groupByLetter, matches, telHref } from './contact';
 import { ContactForm } from './contact-form';
 import { ContactStore } from './contact-store';
+import { LetterIndex } from './letter-index';
 
-const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'];
+/** How far below the top of the window a letter counts as open, in pixels. */
+const OPEN_LINE = 72;
 
 @Component({
   selector: 'app-root',
-  imports: [ContactForm],
+  imports: [ContactForm, LetterIndex],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  host: { '(window:scroll)': 'findOpenLetter()', '(window:resize)': 'findOpenLetter()' },
 })
 export class App {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -34,15 +37,25 @@ export class App {
     return editing ? [...others, editing] : others;
   });
   protected readonly groups = computed(() => groupByLetter(this.visible()));
-  protected readonly tabs = computed(() => {
-    const used = new Set(this.groups().map((group) => group.letter));
-    return ALPHABET.map((letter) => ({ letter, used: used.has(letter) }));
-  });
+  protected readonly letters = computed(() => this.groups().map((group) => group.letter));
+  /** The letter the book is open at. */
+  protected readonly open = signal('');
+  /** The last letter jumped to, which stays open until the page scrolls away from where the jump ended. */
+  private jump: { letter: string; scrollY: number } | null = null;
+
   protected readonly count = computed(() => {
     const total = this.store.contacts().length;
     const noun = total === 1 ? 'contact' : 'contacts';
     return this.query().trim() ? `${this.visible().length} of ${total} ${noun}` : `${total} ${noun}`;
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.groups();
+      this.adding();
+      this.findOpenLetter();
+    });
+  }
 
   protected startAdding(): void {
     this.editing.set(null);
@@ -92,9 +105,32 @@ export class App {
   }
 
   protected jumpTo(letter: string): void {
-    const heading = this.host.nativeElement.querySelector<HTMLElement>(`[data-letter="${letter}"]`);
-    heading?.scrollIntoView({ block: 'start' });
+    const heading = this.heading(letter);
+    heading?.closest('section')?.scrollIntoView({ block: 'start' });
     heading?.focus({ preventScroll: true });
+    this.jump = { letter, scrollY: window.scrollY };
+    this.open.set(letter);
+  }
+
+  protected findOpenLetter(): void {
+    if (this.jump?.scrollY === window.scrollY && this.heading(this.jump.letter)) return;
+    this.jump = null;
+
+    // The last letters cannot reach the top of the window, so the line moves down to meet them
+    // over the last screenful.
+    const { scrollHeight, clientHeight } = document.documentElement;
+    const end = scrollHeight - clientHeight;
+    const span = Math.min(clientHeight, end);
+    const progress = span > 0 ? Math.max(0, (window.scrollY - end + span) / span) : 0;
+    const line = OPEN_LINE + progress * clientHeight;
+
+    const sections = [...this.host.nativeElement.querySelectorAll('section')];
+    const passed = sections.filter((section) => section.getBoundingClientRect().top <= line).length;
+    this.open.set(this.groups()[Math.max(0, passed - 1)]?.letter ?? '');
+  }
+
+  private heading(letter: string): HTMLElement | null {
+    return this.host.nativeElement.querySelector(`[data-letter="${letter}"]`);
   }
 
   private announce(message: string, deleted: Contact | null = null): void {

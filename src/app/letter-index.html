@@ -1,0 +1,16 @@
+<nav #index aria-label="Jump to letter">
+  @for (tab of tabs(); track tab.letter) {
+    @if (tab.used) {
+      <button
+        type="button"
+        [attr.data-tab]="tab.letter"
+        [attr.aria-current]="tab.letter === open() ? 'true' : null"
+        (click)="chosen.emit(tab.letter)"
+      >
+        {{ tab.letter }}
+      </button>
+    } @else {
+      <span aria-hidden="true">{{ tab.letter }}</span>
+    }
+  }
+</nav>

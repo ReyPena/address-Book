@@ -16,6 +16,8 @@
 </header>
 
 <div class="book">
+  <app-letter-index [used]="letters()" [open]="open()" (chosen)="jumpTo($event)" />
+
   <main>
     <p class="count" role="status">{{ count() }}</p>
 
@@ -30,7 +32,7 @@
     }
 
     @for (group of groups(); track group.letter) {
-      <section>
+      <section [class.open]="group.letter === open()">
         <h2 tabindex="-1" [attr.data-letter]="group.letter">{{ group.letter }}</h2>
         <ul>
           @for (contact of group.contacts; track contact.id) {
@@ -61,7 +63,8 @@
                       [attr.aria-label]="'Edit ' + contact.name"
                       (click)="startEditing(contact)"
                     >
-                      Edit
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.5L16.5 4 20 7.5 9.5 18zM14 6.5l3.5 3.5" /></svg>
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
@@ -69,7 +72,8 @@
                       [attr.aria-label]="'Delete ' + contact.name"
                       (click)="remove(contact)"
                     >
-                      Delete
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.5 10.5v5.5" /></svg>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -85,17 +89,8 @@
         <p class="empty">Your address book is empty. Add a contact to start it.</p>
       }
     }
+    <div class="blank-lines"></div>
   </main>
-
-  <nav aria-label="Jump to letter">
-    @for (tab of tabs(); track tab.letter) {
-      @if (tab.used) {
-        <button type="button" (click)="jumpTo(tab.letter)">{{ tab.letter }}</button>
-      } @else {
-        <span aria-hidden="true">{{ tab.letter }}</span>
-      }
-    }
-  </nav>
 </div>
 
 <div class="notice" [class.shown]="message()">

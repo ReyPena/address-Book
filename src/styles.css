@@ -5,16 +5,23 @@
 
 :root {
   --cover: #1d4a3c;
-  --cover-dim: #8fb8a0;
+  --cover-raised: #306251;
   --page: #ffffff;
   --tab: #dcebdf;
   --rule: #c5d6ca;
+  --rule-strong: #8fb8a0;
   --ink: #16261f;
+  --ink-soft: #47695b;
   --danger: #a3223a;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Keeps what is scrolled to or focused clear of the message at the bottom. */
+html {
+  scroll-padding: 1rem 0 5rem;
 }
 
 body {
@@ -52,4 +59,11 @@ button.primary {
 :focus-visible {
   outline: 3px solid #2f7fd6;
   outline-offset: 2px;
+}
+
+/* The index lies along the top here (see app.css). */
+@media (max-width: 40rem), (max-height: 40rem), (pointer: coarse) {
+  html {
+    scroll-padding-top: 3.5rem;
+  }
 }
